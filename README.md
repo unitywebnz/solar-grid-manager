@@ -147,6 +147,17 @@ python3 tapo_control.py off
 - **Timezone**: Set `TZ_OFFSET_HOURS` env var (12 for NZST, 13 for NZDT)
 - **Location**: Update `LAT`/`LON` in `weather.py`
 
+## AI Agent Integration (Optional)
+
+This project runs standalone with just cron and Python. However, it can also be wired into an AI agent platform like [OpenClaw](https://github.com/nicepkg/openclaw) for added transparency and control:
+
+- **Chat interface** - ask the agent about today's forecast, current plug status, or override the schedule conversationally
+- **Manual overrides** - tell the agent to turn the grid on/off without SSH-ing into the server
+- **Status checks** - query the agent for a summary of recent switching activity and battery performance
+- **Slack notifications** - get daily schedule summaries pushed to a Slack channel
+
+The automation itself (cron + Python scripts) runs independently with zero AI tokens. The agent simply provides a conversational layer on top.
+
 ## Author
 
 [unitywebnz](https://github.com/unitywebnz)
