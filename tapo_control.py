@@ -9,7 +9,7 @@ import asyncio
 TAPO_EMAIL = os.environ.get("TAPO_EMAIL")
 TAPO_PASSWORD = os.environ.get("TAPO_PASSWORD")
 # Smart plug IP - update for your network
-PLUG_IP = os.environ.get("TAPO_PLUG_IP", "192.168.40.196")
+PLUG_IP = os.environ.get("TAPO_PLUG_IP", "192.168.50.2")
 
 async def get_plug():
     from tapo import ApiClient

@@ -16,10 +16,12 @@ SUN_LEVELS = [
     {"name": "mostly_sun",  "label": "Mostly Sun",  "max_cloud": 35},
     {"name": "some_sun",    "label": "Some Sun",    "max_cloud": 55},
     {"name": "half_sun",    "label": "Half Sun",    "max_cloud": 75},
+    {"name": "low_sun",     "label": "Low Sun",     "max_cloud": 82},
     {"name": "no_sun",      "label": "No Sun",      "max_cloud": 100},
 ]
 
 def get_forecast(days=2):
+    import time
     params = {
         "latitude": LAT,
         "longitude": LON,
@@ -28,9 +30,17 @@ def get_forecast(days=2):
         "hourly": "cloud_cover,direct_radiation",
         "forecast_days": days,
     }
-    resp = requests.get(BASE_URL, params=params)
-    resp.raise_for_status()
-    return resp.json()
+    last_err = None
+    for attempt in range(3):
+        try:
+            resp = requests.get(BASE_URL, params=params, timeout=15)
+            resp.raise_for_status()
+            return resp.json()
+        except Exception as e:
+            last_err = e
+            if attempt < 2:
+                time.sleep(5)
+    raise last_err
 
 def classify_sun_level(avg_cloud_cover):
     for level in SUN_LEVELS:

@@ -59,7 +59,7 @@ pip install requests tapo
 ```bash
 export TAPO_EMAIL="your-tapo-account-email"
 export TAPO_PASSWORD="your-tapo-password"
-export TAPO_PLUG_IP="192.168.1.100"        # Your plug's IP
+export TAPO_PLUG_IP="192.168.50.2"       # Your plug's IP (NOTE: must be TAPO_PLUG_IP, not PLUG_IP)
 export TZ_OFFSET_HOURS="12"                 # UTC offset (12=NZST, 13=NZDT)
 ```
 
@@ -147,16 +147,49 @@ python3 tapo_control.py off
 - **Timezone**: Set `TZ_OFFSET_HOURS` env var (12 for NZST, 13 for NZDT)
 - **Location**: Update `LAT`/`LON` in `weather.py`
 
-## AI Agent Integration (Optional)
+## AI Agent Integration (OpenClaw)
 
-This project runs standalone with just cron and Python. However, it can also be wired into an AI agent platform like [OpenClaw](https://github.com/nicepkg/openclaw) for added transparency and control:
+This project is integrated with [OpenClaw](https://github.com/nicepkg/openclaw) as the "Sunny" agent (solar-grid-manager) using Model Context Protocol (MCP) for structured tool access.
 
-- **Chat interface** - ask the agent about today's forecast, current plug status, or override the schedule conversationally
-- **Manual overrides** - tell the agent to turn the grid on/off without SSH-ing into the server
-- **Status checks** - query the agent for a summary of recent switching activity and battery performance
-- **Slack notifications** - get daily schedule summaries pushed to a Slack channel
+### MCP Server Setup
 
-The automation itself (cron + Python scripts) runs independently with zero AI tokens. The agent simply provides a conversational layer on top.
+The scripts are exposed as MCP tools in `/home/node/.openclaw/workspace-solar-grid-manager/files/sunny_mcp.py`:
+
+- `sunny-tools__weather(when: today|tomorrow|both)` - Weather forecast
+- `sunny-tools__plug_control(action: status|on|off)` - Tapo plug control
+- `sunny-tools__grid_manager(action: recommend|status|schedule_today|on|off|log)` - Grid management
+
+### OpenClaw Configuration
+
+**MCP Server Registration** (`/home/node/.openclaw/openclaw.json`):
+```json
+{
+  "mcp": {
+    "servers": {
+      "sunny-tools": {
+        "command": "python3",
+        "args": ["/home/node/.openclaw/workspace-solar-grid-manager/files/sunny_mcp.py"],
+        "env": {
+          "TAPO_EMAIL": "${TAPO_EMAIL}",
+          "TAPO_PASSWORD": "${TAPO_PASSWORD}"
+        }
+      }
+    }
+  }
+}
+```
+
+**Agent Configuration**:
+- `tools.profile: full` (required to expose MCP tools)
+- `model: contentcompass/qwen2.5-14b-instruct` (local GPU model)
+
+### Usage via Chat
+
+- Ask Sunny about today's forecast, current plug status, or override the schedule conversationally
+- Manual grid on/off without SSH access
+- Status checks and switching activity summaries
+
+See `/media/hams/Western/Repos/network-docs/openclaw/MCP-GUIDE.md` for complete MCP setup documentation.
 
 ## Author
 

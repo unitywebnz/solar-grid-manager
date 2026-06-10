@@ -17,6 +17,7 @@ LOG_FILE = os.path.join(FILES_DIR, "scheduler_log.json")
 
 sys.path.insert(0, FILES_DIR)
 from tapo_control import plug_on, plug_off, plug_status
+from comprehensive_logger import log_grid_state_change
 
 
 def load_schedule():
@@ -81,6 +82,23 @@ async def run():
         print(json.dumps({"status": "already_done", "action": target_action["action"], "time": target_action["time"], "current_time": current_time}))
         return
 
+    # Don't execute actions that are more than 5 minutes past due
+    # (prevents stale schedule rewrites from triggering old actions hours late)
+    action_time = datetime.strptime(target_action["time"], "%H:%M").replace(
+        year=now.year, month=now.month, day=now.day, tzinfo=NZTZ
+    )
+    minutes_past = (now - action_time).total_seconds() / 60
+    if minutes_past > 5:
+        print(json.dumps({"status": "skipped", "action": target_action["action"], "time": target_action["time"], "reason": f"Action is {minutes_past:.0f} minutes past due, skipping", "current_time": current_time}))
+        return
+
+    # Check actual plug state before executing — don't flip if already in target state
+    current_plug = await plug_status()
+    plug_state = current_plug.get("status", "unknown")
+    if target_action["action"] == plug_state:
+        print(json.dumps({"status": "skipped", "action": target_action["action"], "time": target_action["time"], "reason": f"Plug already {plug_state}, no change needed", "current_time": current_time}))
+        return
+
     # Execute the action
     if target_action["action"] == "on":
         result = await plug_on()
@@ -101,6 +119,13 @@ async def run():
     }
     log.append(log_entry)
     save_log(log)
+    
+    # Also log to comprehensive log for dashboard DB integration
+    await log_grid_state_change(
+        target_action["action"],
+        target_action.get("reason", ""),
+        schedule
+    )
 
     print(json.dumps({"status": "executed", "entry": log_entry}, indent=2))
 
